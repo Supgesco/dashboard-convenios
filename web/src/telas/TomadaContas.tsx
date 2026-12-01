@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { useEditarTomadaContas, useRemoverConvenio, useTomadaContas } from '../api/hooks'
 import type { LinhaTomadaContas } from '../api/tipos'
 import { Aviso, CaixaErro, Carregando } from '../componentes/Estados'
@@ -96,6 +96,7 @@ export function TelaTomadaContas() {
   const consulta = useTomadaContas(filtros.municipios, filtros)
   const editar = useEditarTomadaContas()
   const remover = useRemoverConvenio()
+  const { pathname } = useLocation()
   const navegar = useNavigate()
   const [recemAdicionado] = useConvenioRecemAdicionado()
   const d = consulta.data
@@ -165,7 +166,7 @@ export function TelaTomadaContas() {
           onOrdem={(ordem) => mudar({ ordem, pagina: 1 })}
           onPagina={(pagina) => mudar({ pagina })}
           onLinha={(i) =>
-            navegar(linkDetalhe(i.numero_convenio, i.municipio, busca, '/tomada-de-contas'), {
+            navegar(linkDetalhe(i.numero_convenio, i.municipio, busca, '/tomada-de-contas', undefined, pathname), {
               state: { origem: '/tomada-de-contas', nomeOrigem: 'Tomada de Contas' },
             })
           }

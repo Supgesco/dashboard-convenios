@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 
 import { TAMANHO_PAGINA, useEditarMunicipio, useMunicipios } from '../api/hooks'
 import type { LinhaMunicipio } from '../api/tipos'
@@ -7,6 +7,7 @@ import { TabelaPaginada, type Coluna } from '../componentes/TabelaPaginada'
 import { buscaGlobal, useFiltros, useMesReferencia } from '../filtros'
 import { inteiro, mesAno, moeda, percentual } from '../formato'
 import { PainelMapa } from '../mapa/PainelMapa'
+import { rota } from '../rotas'
 import { CAMPOS_CONTRATUAL, CAMPOS_SALDO, LegendaCompartilhado, MarcaCompartilhado } from './comum'
 
 // Todos os campos ordenáveis estão na whitelist da API (consultas.ORDEM_RANKING).
@@ -47,6 +48,7 @@ export function TelaMunicipios() {
   const ref = useMesReferencia(filtros.mes)
   const consulta = useMunicipios(filtros, ref.mes, filtros, { enabled: ref.resolvido })
   const editar = useEditarMunicipio()
+  const { pathname } = useLocation()
   const navegar = useNavigate()
   const colunas = filtros.recorte === '342' ? BASE : [...BASE, ...CONTRATUAIS]
   const d = consulta.data
@@ -77,7 +79,7 @@ export function TelaMunicipios() {
             ordem={filtros.ordem}
             onOrdem={(ordem) => mudar({ ordem })}
             onPagina={(pagina) => mudar({ pagina })}
-            onLinha={(i) => navegar(`/convenio${buscaGlobal(busca, { municipio: i.municipio })}`)}
+            onLinha={(i) => navegar(`${rota('convenio', pathname)}${buscaGlobal(busca, { municipio: i.municipio })}`)}
             rotuloLinha={(i) => `Ver convênios de ${i.municipio}`}
             unidade={['município', 'municípios']}
             vazio="Nenhum município com convênio neste filtro."

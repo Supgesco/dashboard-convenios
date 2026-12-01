@@ -2,6 +2,7 @@
 // Nada aqui depende do Leaflet, para poder ser testado no jsdom.
 import { buscaGlobal } from '../filtros'
 import { inteiro } from '../formato'
+import { rota } from '../rotas'
 
 /** Forma de comparação, igual à `dominios.chave()` da API: sem acentos, casefold, só letras e dígitos. */
 export function chave(texto: string): string {
@@ -94,6 +95,6 @@ export function textoDica(nome: string, quantidade: number): string {
 }
 
 /** Abre os detalhes dos convênios do município, mantendo recorte e mês. */
-export function linkMunicipio(busca: URLSearchParams, municipio: string): string {
-  return `/convenio${buscaGlobal(busca, { municipio })}`
+export function linkMunicipio(busca: URLSearchParams, municipio: string, pathnameAtual?: string): string {
+  return `${rota('convenio', pathnameAtual)}${buscaGlobal(busca, { municipio })}`
 }

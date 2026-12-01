@@ -6,6 +6,7 @@ import type { Contratual, Saldos } from '../api/tipos'
 import { NumeroAnimado } from '../componentes/NumeroAnimado'
 import { COR_SERIE } from '../series'
 import { calcularVariacao, moeda, percentual, variacao } from '../formato'
+import { rota } from '../rotas'
 
 export const CAMPOS_SALDO = [
   { campo: 'a_pagar', rotulo: 'A pagar' },
@@ -30,6 +31,7 @@ export function linkDetalhe(
   busca?: URLSearchParams,
   origem?: string,
   recorte?: string,
+  pathnameAtual?: string,
 ): string {
   const p = new URLSearchParams()
   if (numero) p.set('numero', numero)
@@ -46,7 +48,7 @@ export function linkDetalhe(
   if (o) {
     p.set('origem', o)
   }
-  return `/convenio?${p.toString()}`
+  return `${rota('convenio', pathnameAtual)}?${p.toString()}`
 }
 
 export function MarcaCompartilhado() {

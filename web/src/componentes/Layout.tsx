@@ -8,6 +8,7 @@ import oGio from '../assets/O-GIO.png'
 import oGioBranca from '../assets/O-GIOBranca.png'
 import { useAuth } from '../autenticacao'
 import { ContextoBuscaSalva, ContextoOrigemSalva, buscaGlobal, useFiltros, type OrigemNavegacao } from '../filtros'
+import { ehRota, rota, type ChaveRota } from '../rotas'
 import { BarraFiltros } from './BarraFiltros'
 
 const CHAVE_TEMA = 'sidebar-dark-mode'
@@ -36,9 +37,9 @@ function Icone({ children }: { children: ReactNode }) {
   )
 }
 
-const MENU = [
+const MENU: { chave: ChaveRota; rotulo: string; icone: ReactNode }[] = [
   {
-    para: '/',
+    chave: 'raiz',
     rotulo: 'Visão geral',
     icone: (
       <Icone>
@@ -50,7 +51,7 @@ const MENU = [
     ),
   },
   {
-    para: '/municipios',
+    chave: 'municipios',
     rotulo: 'Municípios',
     icone: (
       <Icone>
@@ -60,7 +61,7 @@ const MENU = [
     ),
   },
   {
-    para: '/convenios',
+    chave: 'convenios',
     rotulo: 'Convênios',
     icone: (
       <Icone>
@@ -70,7 +71,7 @@ const MENU = [
     ),
   },
   {
-    para: '/prestacao-de-contas',
+    chave: 'prestacaoContas',
     rotulo: 'Prestação de Contas',
     icone: (
       <Icone>
@@ -80,7 +81,7 @@ const MENU = [
     ),
   },
   {
-    para: '/tomada-de-contas',
+    chave: 'tomadaContas',
     rotulo: 'Tomada de Contas',
     icone: (
       <Icone>
@@ -92,7 +93,7 @@ const MENU = [
     ),
   },
   {
-    para: '/cargas',
+    chave: 'cargas',
     rotulo: 'Cargas',
     icone: (
       <Icone>
@@ -156,7 +157,7 @@ function AlternadorEcossistema() {
 }
 
 /** Telas que usam o bloco de filtros globais. */
-const TELAS_COM_FILTROS = ['/municipios', '/convenios', '/prestacao-de-contas', '/tomada-de-contas']
+const TELAS_COM_FILTROS: readonly ChaveRota[] = ['municipios', 'convenios', 'prestacaoContas', 'tomadaContas']
 
 const ID_MENU = 'menu-telas'
 
@@ -176,41 +177,39 @@ export function Layout() {
     }
   })
   const [buscaSalva, setBuscaSalva] = useState('')
-  const [telaOrigemSalva, setTelaOrigemSalva] = useState<OrigemNavegacao>({
-    rota: '/convenios',
+  const [telaOrigemSalva, setTelaOrigemSalva] = useState<OrigemNavegacao>(() => ({
+    rota: rota('convenios', pathname),
     rotulo: 'Convênios',
-  })
-  const comFiltros = TELAS_COM_FILTROS.includes(pathname)
-  const exibirBarraFiltros = comFiltros || pathname === '/convenio'
+  }))
+  const comFiltros = TELAS_COM_FILTROS.some((chave) => ehRota(pathname, chave))
+  const ehTelaConvenio = ehRota(pathname, 'convenio')
+  const exibirBarraFiltros = comFiltros || ehTelaConvenio
   const buscaAtual = buscaGlobal(busca)
 
   const stateNavegacao = state as { origem?: string; veioDoTop10?: boolean; veioDoMapa?: boolean } | null
   const paramOrigem = busca.get('origem')
   const veioDoTop10 = Boolean(
-    stateNavegacao?.veioDoTop10 || paramOrigem === '/' || stateNavegacao?.origem === '/',
+    stateNavegacao?.veioDoTop10 ||
+      (paramOrigem && ehRota(paramOrigem, 'raiz')) ||
+      (stateNavegacao?.origem && ehRota(stateNavegacao.origem, 'raiz')),
   )
-  const veioDoMapa = Boolean(
-    stateNavegacao?.veioDoMapa || paramOrigem === 'mapa' || (stateNavegacao?.origem === '/municipios' && stateNavegacao?.veioDoMapa),
-  )
+  const veioDoMapa = Boolean(stateNavegacao?.veioDoMapa || paramOrigem === 'mapa')
 
-  // Preserva os filtros globais tanto nas telas de listagem quanto ao selecionar um município direto pelo mapa.
-  // Não preserva/memoriza quando o acesso for a partir do Top 10 municípios da Visão Geral nem quando for a partir do mapa.
-  const selecionadoPeloMapaOuFiltro =
-    pathname === '/convenio' && !busca.has('numero') && !veioDoTop10 && !veioDoMapa
+  // Preserva os filtros globais tanto nas telas de listagem quanto ao selecionar um município sem ser pelo mapa/Top 10.
+  const selecionadoPeloMapaOuFiltro = ehTelaConvenio && !busca.has('numero') && !veioDoTop10 && !veioDoMapa
   if ((comFiltros || selecionadoPeloMapaOuFiltro) && buscaSalva !== buscaAtual) {
     setBuscaSalva(buscaAtual)
   }
 
   // Memoriza a última tela de listagem de origem (Convênios, Tomada de Contas, Prestação de Contas ou Municípios)
-  if (comFiltros && pathname !== '/convenio' && telaOrigemSalva.rota !== pathname) {
-    const rotulo =
-      pathname === '/tomada-de-contas'
-        ? 'Tomada de Contas'
-        : pathname === '/prestacao-de-contas'
-          ? 'Prestação de Contas'
-          : pathname === '/municipios'
-            ? 'Municípios'
-            : 'Convênios'
+  if (comFiltros && !ehTelaConvenio && telaOrigemSalva.rota !== pathname) {
+    const rotulo = ehRota(pathname, 'tomadaContas')
+      ? 'Tomada de Contas'
+      : ehRota(pathname, 'prestacaoContas')
+        ? 'Prestação de Contas'
+        : ehRota(pathname, 'municipios')
+          ? 'Municípios'
+          : 'Convênios'
     setTelaOrigemSalva({ rota: pathname, rotulo })
   }
 
@@ -224,14 +223,13 @@ export function Layout() {
 
   // No detalhe, preserva os filtros (incluindo município e recorte) que estavam ativos na aba de convênios;
   // se o detalhe foi aberto diretamente sem filtros prévios, pelo Top 10 ou pelo mapa, não mantém filtros anteriores no menu.
-  const buscaMenu =
-    pathname === '/convenio'
-      ? veioDoTop10
-        ? ''
-        : veioDoMapa
-          ? buscaSalvaParaFilhos
-          : buscaSalva || buscaGlobal(new URLSearchParams([...busca].filter(([k]) => k === 'ano' || k === 'mes')))
-      : buscaAtual
+  const buscaMenu = ehTelaConvenio
+    ? veioDoTop10
+      ? ''
+      : veioDoMapa
+        ? buscaSalvaParaFilhos
+        : buscaSalva || buscaGlobal(new URLSearchParams([...busca].filter(([k]) => k === 'ano' || k === 'mes')))
+    : buscaAtual
 
   /** Sincroniza a classe .dark no documento com o estado atual do tema. */
   useEffect(() => {
@@ -253,7 +251,7 @@ export function Layout() {
 
   /** Encerra a sessão do usuário e redireciona para a tela de login. */
   const handleLogout = () => {
-    navegar('/login')
+    navegar(rota('login', pathname))
     void logout()
   }
 
@@ -353,30 +351,33 @@ export function Layout() {
           {/* Navegação principal */}
           <nav aria-label="Telas" className="flex-1 overflow-y-auto px-2.5 py-3">
             <ul className="space-y-1">
-              {MENU.map((item) => (
-                <li key={item.para}>
-                  <NavLink
-                    to={{ pathname: item.para, search: buscaMenu }}
-                    end={item.para === '/'}
-                    onClick={() => setAberto(false)}
-                    title={recolhida ? item.rotulo : undefined}
-                    className={({ isActive }) =>
-                      `group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-orange-500 ${
-                        recolhida ? 'lg:justify-center lg:px-2' : ''
-                      } ${
-                        isActive
-                          ? 'bg-orange-500/80 font-medium text-white shadow-sm'
-                          : 'text-gray-600 hover:bg-orange-500/80 hover:text-white dark:text-gray-300 dark:hover:text-white'
-                      }`
-                    }
-                  >
-                    <span className="shrink-0 transition-transform duration-200 group-hover:scale-105">
-                      {item.icone}
-                    </span>
-                    <span className={recolhida ? 'lg:hidden' : ''}>{item.rotulo}</span>
-                  </NavLink>
-                </li>
-              ))}
+              {MENU.map((item) => {
+                const destinoItem = rota(item.chave, pathname)
+                return (
+                  <li key={item.chave}>
+                    <NavLink
+                      to={{ pathname: destinoItem, search: buscaMenu }}
+                      end={item.chave === 'raiz'}
+                      onClick={() => setAberto(false)}
+                      title={recolhida ? item.rotulo : undefined}
+                      className={({ isActive }) =>
+                        `group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-orange-500 ${
+                          recolhida ? 'lg:justify-center lg:px-2' : ''
+                        } ${
+                          isActive
+                            ? 'bg-orange-500/80 font-medium text-white shadow-sm'
+                            : 'text-gray-600 hover:bg-orange-500/80 hover:text-white dark:text-gray-300 dark:hover:text-white'
+                        }`
+                      }
+                    >
+                      <span className="shrink-0 transition-transform duration-200 group-hover:scale-105">
+                        {item.icone}
+                      </span>
+                      <span className={recolhida ? 'lg:hidden' : ''}>{item.rotulo}</span>
+                    </NavLink>
+                  </li>
+                )
+              })}
             </ul>
           </nav>
 

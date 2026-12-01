@@ -16,6 +16,7 @@ import {
 } from '../filtros'
 import { inteiro } from '../formato'
 import { NOME_RECORTE, ORDEM_EXIBICAO, rotuloRecorte } from '../recortes'
+import { ehRota, resolverRotaRetorno, rota } from '../rotas'
 import { useExibirNovoConvenio } from '../telas/NovoConvenio'
 
 // Ícones pequenos em linha (16px), no mesmo traço dos do menu.
@@ -259,7 +260,7 @@ function SeletorMes() {
           }}
         />
       </div>
-      {pathname === '/convenios' && (
+      {ehRota(pathname, 'convenios') && (
         <button
           type="button"
           aria-pressed={exibirNovo}
@@ -333,31 +334,34 @@ function useFixarAoSair() {
  * a barra passa a ficar presa no topo como um cabeçalho de largura total, e volta ao card ao subir.
  */
 export function BarraFiltros() {
-  const { pathname } = useLocation()
+  const { pathname, state } = useLocation()
   const navegar = useNavigate()
   const { filtros, busca, mudar } = useFiltros()
   const buscaSalva = useBuscaSalva()
   const origemSalva = useOrigemSalva()
-  const { state } = useLocation()
   const stateOrigem = state as { origem?: string; veioDoTop10?: boolean; veioDoMapa?: boolean } | null
   const paramOrigem = busca.get('origem')
-  const veioDoTop10 = Boolean(stateOrigem?.veioDoTop10 || paramOrigem === '/' || stateOrigem?.origem === '/')
+  const ehTelaConvenio = ehRota(pathname, 'convenio')
+  const veioDoTop10 = Boolean(
+    stateOrigem?.veioDoTop10 ||
+      (paramOrigem && ehRota(paramOrigem, 'raiz')) ||
+      (stateOrigem?.origem && ehRota(stateOrigem.origem, 'raiz')),
+  )
   const veioDoMapa = Boolean(stateOrigem?.veioDoMapa || paramOrigem === 'mapa')
 
   const filtrosSalvos = !veioDoTop10 && !veioDoMapa && buscaSalva ? lerFiltros(new URLSearchParams(buscaSalva)) : null
-  const recorteAtivo = pathname === '/convenio' && filtrosSalvos ? filtrosSalvos.recorte : filtros.recorte
-  const selecionados =
-    pathname === '/convenio'
-      ? veioDoMapa || veioDoTop10
-        ? []
-        : filtrosSalvos && filtrosSalvos.municipios.length > 0
-          ? filtrosSalvos.municipios
-          : filtros.municipios
-      : filtros.municipios
+  const recorteAtivo = ehTelaConvenio && filtrosSalvos ? filtrosSalvos.recorte : filtros.recorte
+  const selecionados = ehTelaConvenio
+    ? veioDoMapa || veioDoTop10
+      ? []
+      : filtrosSalvos && filtrosSalvos.municipios.length > 0
+        ? filtrosSalvos.municipios
+        : filtros.municipios
+    : filtros.municipios
   const { vaga, fixo, altura } = useFixarAoSair()
 
   const mudarFiltro = (mudanca: Mudanca) => {
-    if (pathname === '/convenio' && (mudanca.recorte !== undefined || mudanca.municipios !== undefined)) {
+    if (ehTelaConvenio && (mudanca.recorte !== undefined || mudanca.municipios !== undefined)) {
       const base = new URLSearchParams(
         (!veioDoTop10 && !veioDoMapa && buscaSalva) ||
           buscaGlobal(
@@ -373,10 +377,11 @@ export function BarraFiltros() {
       }
       const nova = aplicarMudanca(base, mudanca)
       const q = nova.toString()
-      const rotaParam = paramOrigem ? (paramOrigem.startsWith('/') ? paramOrigem : `/${paramOrigem}`) : null
-      const rotaDestinoFiltro =
-        (!veioDoTop10 && !veioDoMapa && (stateOrigem?.origem ?? rotaParam ?? origemSalva.rota)) ||
-        (veioDoMapa ? '/municipios' : '/convenios')
+      const rotaDestinoFiltro = veioDoMapa
+        ? rota('municipios', pathname)
+        : veioDoTop10
+          ? rota('convenios', pathname)
+          : resolverRotaRetorno(stateOrigem?.origem ?? paramOrigem ?? origemSalva.rota, pathname, 'convenios').caminho
       navegar(`${rotaDestinoFiltro}${q ? `?${q}` : ''}`)
       return
     }

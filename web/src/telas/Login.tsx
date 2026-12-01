@@ -6,6 +6,7 @@ import logoGio from '../assets/LogoGio.png'
 import logoGioBranca from '../assets/LogoGioBranca.png'
 import oGio from '../assets/O-GIO.png'
 import { useAuth } from '../autenticacao'
+import { rota } from '../rotas'
 import { FundoGio } from '../componentes/FundoGio'
 
 const DOMINIO_INSTITUCIONAL = '@obras.rj.gov.br'
@@ -75,7 +76,7 @@ export function TelaLogin() {
   // Retorna para a página onde o usuário tentou acessar, ou vai para a raiz
   const destino = (location.state as { from?: { pathname: string; search: string } })?.from
     ? `${(location.state as { from: { pathname: string; search: string } }).from.pathname}${(location.state as { from: { pathname: string; search: string } }).from.search}`
-    : '/'
+    : rota('raiz', location.pathname)
 
   /** Autentica o usuário usando o e-mail institucional padronizado. */
   const handleSubmit = async (e: FormEvent) => {

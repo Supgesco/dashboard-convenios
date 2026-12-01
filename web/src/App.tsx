@@ -1,10 +1,11 @@
 import { MotionConfig } from 'motion/react'
-import { Link, Route, Routes } from 'react-router'
+import { Link, Route, Routes, useLocation } from 'react-router'
 
 import { ProvedorAutenticacao } from './autenticacao'
 import { Layout } from './componentes/Layout'
 import { RotaProtegida } from './componentes/RotaProtegida'
 import { ANIMAR } from './movimento'
+import { rota } from './rotas'
 import { TelaCargas } from './telas/Cargas'
 import { TelaConvenios } from './telas/Convenios'
 import { TelaDetalhe } from './telas/Detalhe'
@@ -15,11 +16,12 @@ import { TelaTomadaContas } from './telas/TomadaContas'
 import { TelaVisaoGeral } from './telas/VisaoGeral'
 
 function NaoEncontrado() {
+  const { pathname } = useLocation()
   return (
     <section className="cartao">
       <h1 className="titulo-tela">Página não encontrada</h1>
       <p className="mt-2 text-sm text-slate-600">Este endereço não corresponde a nenhuma tela do painel.</p>
-      <Link to="/" className="botao-link mt-3 inline-block">
+      <Link to={rota('raiz', pathname)} className="botao-link mt-3 inline-block">
         Ir para a Visão geral
       </Link>
     </section>
@@ -32,7 +34,7 @@ export default function App() {
     <ProvedorAutenticacao>
       <MotionConfig reducedMotion={ANIMAR ? 'never' : 'always'}>
         <Routes>
-          <Route path="/login" element={<TelaLogin />} />
+          <Route path="login" element={<TelaLogin />} />
           <Route element={<RotaProtegida />}>
             <Route element={<Layout />}>
               <Route index element={<TelaVisaoGeral />} />

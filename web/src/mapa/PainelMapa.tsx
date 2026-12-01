@@ -1,6 +1,6 @@
 // Bloco do mapa na tela Municípios: dados do recorte, estados de carregando/erro, legenda e o mapa (sob demanda).
 import { Suspense, lazy, useMemo } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 
 import { useMunicipiosRecorte } from '../api/hooks'
 import type { Recorte } from '../api/tipos'
@@ -48,6 +48,7 @@ export function PainelMapa({
   busca: URLSearchParams
 }) {
   const consulta = useMunicipiosRecorte(recorte)
+  const { pathname } = useLocation()
   const navegar = useNavigate()
   const linhas = consulta.data
   const faixas = useMemo(() => calcularFaixas((linhas ?? []).map((l) => l.convenios)), [linhas])
@@ -78,7 +79,7 @@ export function PainelMapa({
                 linhas={linhas}
                 faixas={faixas}
                 selecionados={selecionados}
-                onMunicipio={(nome) => navegar(linkMunicipio(busca, nome), { state: { veioDoMapa: true } })}
+                onMunicipio={(nome) => navegar(linkMunicipio(busca, nome, pathname), { state: { veioDoMapa: true } })}
               />
             </div>
           </Suspense>

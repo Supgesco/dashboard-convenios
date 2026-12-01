@@ -10,6 +10,7 @@ import { lerFiltros, useBuscaSalva, useMesReferencia, useOrigemSalva } from '../
 import { AUSENTE, data, mesAno, moeda } from '../formato'
 import { NOME_RECORTE, ORDEM_EXIBICAO } from '../recortes'
 import { exportarPdfCompletoConvenio } from '../relatorioPdf'
+import { ehRota, resolverRotaRetorno, rota } from '../rotas'
 import { BlocoContratual, CartoesSaldo, linkDetalhe } from './comum'
 
 // Ícones em linha (traço 1.9), sem biblioteca.
@@ -120,6 +121,7 @@ function Identificacao({
   rotaRetorno,
   rotuloRetorno,
   veioDoTop10,
+  pathnameAtual,
 }: {
   d: DetalheConvenio
   buscaVoltar: string
@@ -129,9 +131,14 @@ function Identificacao({
   rotaRetorno: string
   rotuloRetorno: string
   veioDoTop10: boolean
+  pathnameAtual: string
 }) {
   const recortes = ORDEM_EXIBICAO.filter((r) => d.recortes.includes(r))
-  const podeVoltarConvenios = !veioDoTop10 && (veioDoMapa || rotaRetorno === '/municipios')
+  const rotaConvenios = rota('convenios', pathnameAtual)
+  const rotaMunicipios = rota('municipios', pathnameAtual)
+  const retornoEhMunicipios = ehRota(rotaRetorno, 'municipios')
+  const podeVoltarConvenios = !veioDoTop10 && (veioDoMapa || retornoEhMunicipios)
+  const origemChip = veioDoMapa ? 'mapa' : ehRota(rotaRetorno, 'convenios') ? undefined : rotaRetorno
   return (
     <section
       aria-label="Identificação"
@@ -163,20 +170,20 @@ function Identificacao({
                   |
                 </span>
                 <Link
-                  to={`/convenios${buscaVoltar}`}
+                  to={`${rotaConvenios}${buscaVoltar}`}
                   className="group inline-flex items-center gap-1 text-sm font-medium text-marca-100/80 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
                   Convênios
                 </Link>
               </>
             )}
-            {veioDoMapa && rotaRetorno !== '/municipios' && (
+            {veioDoMapa && !retornoEhMunicipios && (
               <>
                 <span aria-hidden="true" className="text-white/25">
                   |
                 </span>
                 <Link
-                  to={`/municipios${buscaVoltar}`}
+                  to={`${rotaMunicipios}${buscaVoltar}`}
                   className="group inline-flex items-center gap-1.5 rounded-lg text-sm font-medium text-marca-100 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
                   <Icone className="size-4 transition-transform group-hover:-translate-x-0.5">{ICONES.voltar}</Icone>
@@ -212,7 +219,7 @@ function Identificacao({
                 return (
                   <Link
                     key={c.numero_convenio}
-                    to={linkDetalhe(c.numero_convenio, d.municipio, busca, rotaRetorno)}
+                    to={linkDetalhe(c.numero_convenio, d.municipio, busca, origemChip, undefined, pathnameAtual)}
                     state={{ origem: rotaRetorno, nomeOrigem: rotuloRetorno, veioDoMapa, veioDoTop10 }}
                     aria-current={ativo ? 'page' : undefined}
                     className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${
@@ -305,7 +312,7 @@ function Identificacao({
 }
 
 /** Exibe aviso de código compartilhado com links clicáveis para os demais convênios relacionados. */
-function Compartilhado({ d, busca }: { d: DetalheConvenio; busca: URLSearchParams }) {
+function Compartilhado({ d, busca, pathnameAtual }: { d: DetalheConvenio; busca: URLSearchParams; pathnameAtual: string }) {
   return (
     <section
       aria-label="Código compartilhado"
@@ -323,7 +330,7 @@ function Compartilhado({ d, busca }: { d: DetalheConvenio; busca: URLSearchParam
           {d.compartilhado_com.map((c) => (
             <li key={`${c.numero_convenio}|${c.municipio}|${c.codigo}`} className="flex items-center gap-1.5">
               <Link
-                to={linkDetalhe(c.numero_convenio, c.municipio, busca)}
+                to={linkDetalhe(c.numero_convenio, c.municipio, busca, undefined, undefined, pathnameAtual)}
                 className="rounded-full border border-amber-300 bg-white px-3 py-1 font-medium text-amber-900 transition-colors hover:border-amber-400 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600"
               >
                 {c.numero_convenio} · {c.municipio}
@@ -364,7 +371,7 @@ function Aviso({ children }: { children: ReactNode }) {
 export function TelaDetalhe() {
   // --- Leitura dos parâmetros da URL e estado de origem (mapa vs. listagens) ---
   const [busca] = useSearchParams()
-  const { state } = useLocation()
+  const { pathname, state } = useLocation()
   const buscaSalva = useBuscaSalva()
   const origemSalva = useOrigemSalva()
 
@@ -376,43 +383,37 @@ export function TelaDetalhe() {
   } | null
   const paramOrigem = busca.get('origem')
   const veioDoMapa = Boolean(stateOrigem?.veioDoMapa || paramOrigem === 'mapa')
-  const veioDoTop10 = Boolean(stateOrigem?.veioDoTop10 || paramOrigem === '/' || stateOrigem?.origem === '/')
+  const veioDoTop10 = Boolean(
+    stateOrigem?.veioDoTop10 ||
+      (paramOrigem && ehRota(paramOrigem, 'raiz')) ||
+      (stateOrigem?.origem && ehRota(stateOrigem.origem, 'raiz')),
+  )
 
-  let rotaRetorno = '/convenios'
+  let rotaRetorno = rota('convenios', pathname)
   let rotuloRetorno = 'Convênios'
 
   if (veioDoMapa) {
-    rotaRetorno = '/municipios'
+    rotaRetorno = rota('municipios', pathname)
     rotuloRetorno = 'Voltar ao mapa'
   } else if (stateOrigem?.origem) {
-    rotaRetorno = stateOrigem.origem.startsWith('/') ? stateOrigem.origem : `/${stateOrigem.origem}`
-    rotuloRetorno =
-      stateOrigem.nomeOrigem ??
-      (rotaRetorno === '/tomada-de-contas'
-        ? 'Tomada de Contas'
-        : rotaRetorno === '/prestacao-de-contas'
-          ? 'Prestação de Contas'
-          : rotaRetorno === '/municipios'
-            ? 'Municípios'
-            : rotaRetorno === '/'
-              ? 'Visão Geral'
-              : 'Convênios')
+    const resolvida = resolverRotaRetorno(stateOrigem.origem, pathname)
+    rotaRetorno = resolvida.caminho
+    rotuloRetorno = stateOrigem.nomeOrigem ?? resolvida.rotulo
   } else if (paramOrigem) {
-    rotaRetorno = paramOrigem.startsWith('/') ? paramOrigem : `/${paramOrigem}`
-    rotuloRetorno =
-      rotaRetorno === '/tomada-de-contas'
-        ? 'Tomada de Contas'
-        : rotaRetorno === '/prestacao-de-contas'
-          ? 'Prestação de Contas'
-          : rotaRetorno === '/municipios'
-            ? 'Municípios'
-            : rotaRetorno === '/'
-              ? 'Visão Geral'
-              : 'Convênios'
-  } else if (origemSalva.rota && origemSalva.rota !== '/convenios') {
-    rotaRetorno = origemSalva.rota
-    rotuloRetorno = origemSalva.rotulo
+    const resolvida = resolverRotaRetorno(paramOrigem, pathname)
+    rotaRetorno = resolvida.caminho
+    rotuloRetorno = resolvida.rotulo
+  } else if (origemSalva.rota && !ehRota(origemSalva.rota, 'convenios')) {
+    const resolvida = resolverRotaRetorno(origemSalva.rota, pathname)
+    rotaRetorno = resolvida.caminho
+    rotuloRetorno = origemSalva.rotulo || resolvida.rotulo
   }
+
+  const textoBotaoVoltar = veioDoMapa
+    ? 'Voltar ao mapa'
+    : ehRota(rotaRetorno, 'convenios')
+      ? 'Ir para a lista de convênios'
+      : `Voltar para ${rotuloRetorno}`
 
   const numeroUrl = busca.get('numero') ?? ''
   const municipio = busca.get('municipio') ?? ''
@@ -434,7 +435,7 @@ export function TelaDetalhe() {
         <h1 className="titulo-tela">Convênio não encontrado</h1>
         <p className="text-sm text-slate-600">Não há convênios cadastrados em {municipio}.</p>
         <Link to={`${rotaRetorno}${buscaSalva}`} className="botao-secundario mt-3 inline-block">
-          {rotaRetorno === '/convenios' ? 'Ir para a lista de convênios' : `Voltar para ${rotuloRetorno}`}
+          {textoBotaoVoltar}
         </Link>
       </section>
     )
@@ -453,7 +454,7 @@ export function TelaDetalhe() {
             Não há convênio {numero} em {municipio}.
           </p>
           <Link to={`${rotaRetorno}${buscaSalva}`} className="botao-secundario mt-3 inline-block">
-            {rotaRetorno === '/convenios' ? 'Ir para a lista de convênios' : `Voltar para ${rotuloRetorno}`}
+            {textoBotaoVoltar}
           </Link>
         </section>
       )
@@ -462,7 +463,7 @@ export function TelaDetalhe() {
       <div className="space-y-3">
         <CaixaErro erro={erro} onTentar={() => void consulta.refetch()} titulo="Não foi possível abrir o convênio" />
         <Link to={`${rotaRetorno}${buscaSalva}`} className="botao-link">
-          {rotaRetorno === '/convenios' ? 'Ir para a lista de convênios' : `Voltar para ${rotuloRetorno}`}
+          {textoBotaoVoltar}
         </Link>
       </div>
     )
@@ -483,9 +484,10 @@ export function TelaDetalhe() {
         rotaRetorno={rotaRetorno}
         rotuloRetorno={rotuloRetorno}
         veioDoTop10={veioDoTop10}
+        pathnameAtual={pathname}
       />
 
-      {d.codigo_compartilhado && <Compartilhado d={d} busca={busca} />}
+      {d.codigo_compartilhado && <Compartilhado d={d} busca={busca} pathnameAtual={pathname} />}
 
       <section aria-label="Saldos do mês" className="space-y-4">
         <CabecalhoSecao

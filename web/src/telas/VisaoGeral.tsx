@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 
 import { TAMANHO_PAGINA, useConvenios, useEditarConvenio, useRankingRecorte, useRemoverConvenio, useResumoRecorte } from '../api/hooks'
 import type { LinhaConvenio } from '../api/tipos'
@@ -152,6 +152,7 @@ function Status() {
 }
 
 function TopMunicipios() {
+  const { pathname } = useLocation()
   const navegar = useNavigate()
   const consulta = useRankingRecorte(CADASTRADOS, 10, '-convenios')
   if (consulta.isError) {
@@ -169,7 +170,7 @@ function TopMunicipios() {
       vazio="Nenhum município com convênio."
       onItem={(item) => {
         if (!item.rotulo) return
-        navegar(linkDetalhe('', item.rotulo, undefined, '/', CADASTRADOS), {
+        navegar(linkDetalhe('', item.rotulo, undefined, '/', CADASTRADOS, pathname), {
           state: { origem: '/', nomeOrigem: 'Visão Geral', veioDoTop10: true },
         })
       }}
@@ -210,6 +211,7 @@ function ListaVigentes() {
   const editar = useEditarConvenio()
   const remover = useRemoverConvenio()
   const [recemAdicionado] = useConvenioRecemAdicionado()
+  const { pathname } = useLocation()
   const navegar = useNavigate()
   const d = consulta.data
 
@@ -234,7 +236,7 @@ function ListaVigentes() {
           ordem={ordem}
           onOrdem={(o) => mudar({ ordem: o })}
           onPagina={(pagina) => mudar({ pagina })}
-          onLinha={(i) => navegar(linkDetalhe(i.numero_convenio, i.municipio))}
+          onLinha={(i) => navegar(linkDetalhe(i.numero_convenio, i.municipio, undefined, undefined, undefined, pathname))}
           rotuloLinha={(i) => `Ver detalhe do convênio ${i.numero_convenio} de ${i.municipio}`}
           unidade={['convênio vigente', 'convênios vigentes']}
           vazio="Nenhum convênio vigente."

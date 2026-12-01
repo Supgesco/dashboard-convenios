@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 
 import { TAMANHO_PAGINA, useConvenios, useEditarConvenio, useRemoverConvenio, useResumo } from '../api/hooks'
 import type { LinhaConvenio } from '../api/tipos'
@@ -83,6 +83,7 @@ export function TelaConvenios() {
   const consulta = useConvenios(filtros, ref.mes, filtros, { enabled: ref.resolvido })
   const editar = useEditarConvenio()
   const remover = useRemoverConvenio()
+  const { pathname } = useLocation()
   const navegar = useNavigate()
   const [exibirFormNovo, setExibirFormNovo] = useExibirNovoConvenio()
   const [recemAdicionado, setRecemAdicionado] = useConvenioRecemAdicionado()
@@ -143,7 +144,11 @@ export function TelaConvenios() {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => navegar(linkDetalhe(recemAdicionado.numero_convenio, recemAdicionado.municipio, busca))}
+              onClick={() =>
+                navegar(
+                  linkDetalhe(recemAdicionado.numero_convenio, recemAdicionado.municipio, busca, undefined, undefined, pathname),
+                )
+              }
               className="rounded-lg border border-marca-200 bg-white px-2.5 py-1 text-xs font-semibold text-marca-800 transition-colors hover:bg-marca-100"
             >
               Ver detalhe
@@ -189,7 +194,7 @@ export function TelaConvenios() {
                 ordem={filtros.ordem}
                 onOrdem={(ordem) => mudar({ ordem })}
                 onPagina={(pagina) => mudar({ pagina })}
-                onLinha={(i) => navegar(linkDetalhe(i.numero_convenio, i.municipio, busca))}
+                onLinha={(i) => navegar(linkDetalhe(i.numero_convenio, i.municipio, busca, undefined, undefined, pathname))}
                 rotuloLinha={(i) => `Ver detalhe do convênio ${i.numero_convenio} de ${i.municipio}`}
                 unidade={['convênio', 'convênios']}
                 vazio="Nenhum convênio neste filtro."

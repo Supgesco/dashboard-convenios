@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { useAuth } from '../autenticacao'
+import { rota } from '../rotas'
 import { Carregando } from './Estados'
 
 export function RotaProtegida() {
@@ -15,7 +16,7 @@ export function RotaProtegida() {
   }
 
   if (!usuario) {
-    return <Navigate to="/login" replace state={{ from: location }} />
+    return <Navigate to={rota('login', location.pathname)} replace state={{ from: location }} />
   }
 
   return <Outlet />

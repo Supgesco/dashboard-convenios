@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { useEditarPrestacaoContas, usePrestacaoContas, useRemoverConvenio } from '../api/hooks'
 import type { LinhaPrestacaoContas } from '../api/tipos'
 import { Aviso, CaixaErro, Carregando } from '../componentes/Estados'
@@ -131,6 +131,7 @@ export function TelaPrestacaoContas() {
   const consulta = usePrestacaoContas(filtros.municipios, filtros)
   const editar = useEditarPrestacaoContas()
   const remover = useRemoverConvenio()
+  const { pathname } = useLocation()
   const navegar = useNavigate()
   const [recemAdicionado] = useConvenioRecemAdicionado()
   const d = consulta.data
@@ -200,7 +201,7 @@ export function TelaPrestacaoContas() {
           onOrdem={(ordem) => mudar({ ordem, pagina: 1 })}
           onPagina={(pagina) => mudar({ pagina })}
           onLinha={(i) =>
-            navegar(linkDetalhe(i.numero_convenio, i.municipio, busca, '/prestacao-de-contas'), {
+            navegar(linkDetalhe(i.numero_convenio, i.municipio, busca, '/prestacao-de-contas', undefined, pathname), {
               state: { origem: '/prestacao-de-contas', nomeOrigem: 'Prestação de Contas' },
             })
           }

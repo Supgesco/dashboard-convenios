@@ -1,10 +1,11 @@
 import { useMemo, useState, useSyncExternalStore, type FormEvent } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 
 import { useCriarConvenio, useEditarConvenio, useMunicipiosRecorte } from '../api/hooks'
 import type { LinhaConvenio, Recorte } from '../api/tipos'
 import { TabelaPaginada, type Coluna } from '../componentes/TabelaPaginada'
 import { AUSENTE, moeda, percentual } from '../formato'
+import { rota } from '../rotas'
 import { linkDetalhe } from './comum'
 
 let exibirNovoConvenioGlobal = false
@@ -119,6 +120,7 @@ export function FormularioNovoConvenio({
   onCriado?: (novo: LinhaConvenio) => void
   onVoltarLista?: () => void
 }) {
+  const { pathname } = useLocation()
   const navegar = useNavigate()
   const criar = useCriarConvenio()
   const muns342 = useMunicipiosRecorte('342')
@@ -256,14 +258,25 @@ export function FormularioNovoConvenio({
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => navegar(linkDetalhe(ultimoCriado.numero_convenio, ultimoCriado.municipio, new URLSearchParams()))}
+              onClick={() =>
+                navegar(
+                  linkDetalhe(
+                    ultimoCriado.numero_convenio,
+                    ultimoCriado.municipio,
+                    new URLSearchParams(),
+                    undefined,
+                    undefined,
+                    pathname,
+                  ),
+                )
+              }
               className="rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-800"
             >
               Abrir detalhe do convênio
             </button>
             <button
               type="button"
-              onClick={() => (onVoltarLista ? onVoltarLista() : navegar('/convenios'))}
+              onClick={() => (onVoltarLista ? onVoltarLista() : navegar(rota('convenios', pathname)))}
               className="rounded-lg border border-emerald-300 bg-white px-3.5 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100"
             >
               Ver na lista de Convênios
@@ -719,6 +732,7 @@ export function FormularioNovoConvenio({
 }
 
 export function TelaNovoConvenio() {
+  const { pathname } = useLocation()
   const navegar = useNavigate()
   const editar = useEditarConvenio()
   const [criados, setCriados] = useState<LinhaConvenio[]>([])
@@ -755,7 +769,9 @@ export function TelaNovoConvenio() {
             ordem={null}
             onOrdem={() => {}}
             onPagina={() => {}}
-            onLinha={(i) => navegar(linkDetalhe(i.numero_convenio, i.municipio, new URLSearchParams()))}
+            onLinha={(i) =>
+              navegar(linkDetalhe(i.numero_convenio, i.municipio, new URLSearchParams(), undefined, undefined, pathname))
+            }
             unidade={['convênio cadastrado', 'convênios cadastrados']}
             onSalvarEdicao={(item, alt) =>
               editar.mutateAsync({ ...alt, numero_convenio: item.numero_convenio, municipio: item.municipio })
